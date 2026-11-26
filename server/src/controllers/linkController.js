@@ -84,8 +84,23 @@ exports.list = asyncHandler(async (req, res) => {
     const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     filter.$or = [{ code: rx }, { originalUrl: rx }, { title: rx }];
   }
+  const status = String(req.query.status || 'all');
+  if (status === 'active') {
+    filter.isActive = true;
+    filter.$and = [{ $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }];
+  } else if (status === 'expired') {
+    filter.isActive = true;
+    filter.expiresAt = { $lte: new Date() };
+  } else if (status === 'disabled') {
+    filter.isActive = false;
+  }
+
+  const sort = String(req.query.sort || 'recent');
+  const sortBy = sort === 'clicks' ? { clicks: -1, createdAt: -1 } :
+    sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+
   const [links, total] = await Promise.all([
-    Link.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Link.find(filter).sort(sortBy).skip((page - 1) * limit).limit(limit),
     Link.countDocuments(filter),
   ]);
   res.json({ links: links.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / limit)) });

@@ -24,6 +24,8 @@ export default function Dashboard() {
   const [overview, setOverview] = useState(null);
   const [data, setData] = useState({ links: [], total: 0, page: 1, pages: 1 });
   const [q, setQ] = useState('');
+  const [status, setStatus] = useState('all');
+  const [sort, setSort] = useState('recent');
   const [page, setPage] = useState(1);
   const [qr, setQr] = useState(null);
   const [copied, setCopied] = useState('');
@@ -34,7 +36,7 @@ export default function Dashboard() {
     try {
       const [o, l] = await Promise.all([
         api.get('/links/overview?days=30'),
-        api.get(`/links?page=${page}&limit=8&q=${encodeURIComponent(q)}`),
+        api.get(`/links?page=${page}&limit=8&q=${encodeURIComponent(q)}&status=${status}&sort=${sort}`),
       ]);
       setOverview(o);
       setData(l);
@@ -44,7 +46,7 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [page, q]);
+  }, [page, q, status, sort]);
 
   useEffect(() => {
     const t = setTimeout(load, q ? 250 : 0);
@@ -98,22 +100,45 @@ export default function Dashboard() {
       <section className="panel">
         <div className="panel-head">
           <h2>Your links</h2>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search by alias, URL or name"
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(1); }}
-            aria-label="Search links"
-          />
+          <div className="link-tools">
+            <div className="search-wrap">
+              <input
+                className="search"
+                type="search"
+                placeholder="Search links"
+                value={q}
+                onChange={(e) => { setQ(e.target.value); setPage(1); }}
+                aria-label="Search links"
+              />
+              {q && <button className="search-clear" type="button" onClick={() => setQ('')} aria-label="Clear search">×</button>}
+            </div>
+            <select className="sort-select" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort links">
+              <option value="recent">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="clicks">Most clicks</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="status-tabs" role="group" aria-label="Filter links by status">
+          {['all', 'active', 'disabled', 'expired'].map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={status === value ? 'on' : ''}
+              onClick={() => { setStatus(value); setPage(1); }}
+            >
+              {value[0].toUpperCase() + value.slice(1)}
+            </button>
+          ))}
         </div>
 
         {loading ? (
           <p className="empty-note">Loading links…</p>
         ) : data.links.length === 0 ? (
           <div className="empty">
-            <strong>{q ? 'No links match that search' : 'No links yet'}</strong>
-            <span>{q ? 'Try a different alias, URL or name.' : 'Paste a URL above to create your first short link.'}</span>
+            <strong>{q || status !== 'all' ? 'No links match these filters' : 'No links yet'}</strong>
+            <span>{q || status !== 'all' ? 'Try another status or clear the search.' : 'Paste a URL above to create your first short link.'}</span>
           </div>
         ) : (
           <div className="table-wrap">
