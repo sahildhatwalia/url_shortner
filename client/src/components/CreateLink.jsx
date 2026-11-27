@@ -48,6 +48,13 @@ export default function CreateLink({ onCreated }) {
 
   return (
     <form className="composer" onSubmit={submit}>
+      <div className="composer-head">
+        <div>
+          <span className="composer-kicker">New short link</span>
+          <h1>Create a link</h1>
+        </div>
+        <span className="composer-shortcut" aria-hidden="true">URL</span>
+      </div>
       <div className="composer-main">
         <input
           className="composer-url"

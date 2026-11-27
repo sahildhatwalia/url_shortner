@@ -83,6 +83,14 @@ export default function Dashboard() {
 
   return (
     <>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">Dashboard</span>
+          <h1>Link overview</h1>
+        </div>
+        <span className="period-badge">Last 30 days</span>
+      </div>
+
       <CreateLink onCreated={() => { setPage(1); load(); }} />
 
       {error && <div className="alert" role="alert">{error}</div>}
@@ -162,13 +170,13 @@ export default function Dashboard() {
                       </div>
                       <div className="orig" title={l.originalUrl}>{l.title ? <strong>{l.title}</strong> : null} {stripProtocol(l.originalUrl)}</div>
                     </td>
-                    <td className="num">{fmtNumber(l.clicks)}</td>
-                    <td>
+                    <td className="num" data-label="Clicks">{fmtNumber(l.clicks)}</td>
+                    <td data-label="Status">
                       <StatusChip status={l.status} />
                       {l.expiresAt && <div className="sub">{l.status === 'expired' ? 'Expired' : 'Expires'} {fmtDate(l.expiresAt)}</div>}
                     </td>
-                    <td className="sub-cell">{timeAgo(l.lastClickedAt)}</td>
-                    <td className="actions">
+                    <td className="sub-cell" data-label="Last click">{timeAgo(l.lastClickedAt)}</td>
+                    <td className="actions" data-label="Actions">
                       <button className="btn btn-sm" onClick={() => setQr(l)}>QR</button>
                       <Link className="btn btn-sm" to={`/links/${l.id}`}>Analytics</Link>
                       <button className="btn btn-sm" onClick={() => toggle(l)}>{l.isActive ? 'Disable' : 'Enable'}</button>

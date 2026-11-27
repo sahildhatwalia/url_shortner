@@ -15,13 +15,22 @@ export function Logo() {
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
+  const initials = user?.name
+    ?.split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
   return (
     <>
       <header className="topbar">
         <Link to="/" aria-label="Linkly home"><Logo /></Link>
         <div className="topbar-right">
           <span className="who">{user.name}</span>
-          <button className="btn btn-quiet" onClick={logout}>Sign out</button>
+          <span className="avatar" aria-hidden="true">{initials || '?'}</span>
+          <button className="btn btn-quiet signout" onClick={logout}>Sign out</button>
         </div>
       </header>
       <main className="container">{children}</main>
