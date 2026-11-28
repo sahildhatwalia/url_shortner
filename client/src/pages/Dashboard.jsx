@@ -4,7 +4,8 @@ import { api } from '../api.js';
 import CreateLink from '../components/CreateLink.jsx';
 import QRModal from '../components/QRModal.jsx';
 import { ClicksChart } from '../components/Charts.jsx';
-import { copyText, fmtDate, fmtNumber, stripProtocol, timeAgo } from '../utils.js';
+import useCopyFeedback from '../hooks/useCopyFeedback.js';
+import { fmtDate, fmtNumber, stripProtocol, timeAgo } from '../utils.js';
 
 function Stat({ label, value, note }) {
   return (
@@ -28,7 +29,7 @@ export default function Dashboard() {
   const [sort, setSort] = useState('recent');
   const [page, setPage] = useState(1);
   const [qr, setQr] = useState(null);
-  const [copied, setCopied] = useState('');
+  const { copied, copy } = useCopyFeedback();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -52,13 +53,6 @@ export default function Dashboard() {
     const t = setTimeout(load, q ? 250 : 0);
     return () => clearTimeout(t);
   }, [load, q]);
-
-  async function copy(link) {
-    if (await copyText(link.shortUrl)) {
-      setCopied(link.id);
-      setTimeout(() => setCopied(''), 1400);
-    }
-  }
 
   async function toggle(link) {
     try {
@@ -166,7 +160,7 @@ export default function Dashboard() {
                     <td className="link-cell">
                       <div className="short-row">
                         <Link to={`/links/${l.id}`} className="short mono">{stripProtocol(l.shortUrl)}</Link>
-                        <button className="btn btn-sm" onClick={() => copy(l)}>{copied === l.id ? 'Copied' : 'Copy'}</button>
+                        <button className="btn btn-sm" onClick={() => copy(l.shortUrl, l.id)}>{copied === l.id ? 'Copied' : 'Copy'}</button>
                       </div>
                       <div className="orig" title={l.originalUrl}>{l.title ? <strong>{l.title}</strong> : null} {stripProtocol(l.originalUrl)}</div>
                     </td>

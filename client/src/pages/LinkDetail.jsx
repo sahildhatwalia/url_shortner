@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { ClicksChart, Donut, BarList } from '../components/Charts.jsx';
 import QRModal from '../components/QRModal.jsx';
-import { copyText, countryName, fmtDate, fmtNumber, stripProtocol, timeAgo, toLocalInput } from '../utils.js';
+import useCopyFeedback from '../hooks/useCopyFeedback.js';
+import { countryName, fmtDate, fmtNumber, stripProtocol, timeAgo, toLocalInput } from '../utils.js';
 
 export default function LinkDetail() {
   const { id } = useParams();
@@ -12,7 +13,7 @@ export default function LinkDetail() {
   const [stats, setStats] = useState(null);
   const [days, setDays] = useState(30);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback();
   const [showQr, setShowQr] = useState(false);
   const [edit, setEdit] = useState({ url: '', expiresAt: '' });
   const [saving, setSaving] = useState(false);
@@ -93,7 +94,7 @@ export default function LinkDetail() {
         </div>
         <div className="detail-actions">
           <span className={`chip chip-${link.status}`}>{link.status}</span>
-          <button className="btn" onClick={async () => { if (await copyText(link.shortUrl)) { setCopied(true); setTimeout(() => setCopied(false), 1400); } }}>
+          <button className="btn" onClick={() => copy(link.shortUrl)}>
             {copied ? 'Copied' : 'Copy link'}
           </button>
           <button className="btn" onClick={() => setShowQr(true)}>QR code</button>

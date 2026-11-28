@@ -2,30 +2,24 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Logo } from '../components/Layout.jsx';
+import useAsyncAction from '../hooks/useAsyncAction.js';
 
 export function AuthPage({ mode }) {
   const isLogin = mode === 'login';
   const { login, register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, error, run } = useAsyncAction();
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const set = (k) => (e) => setForm((current) => ({ ...current, [k]: e.target.value }));
 
   async function submit(e) {
     e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
+    await run(async () => {
       if (isLogin) await login(form.email, form.password);
       else await register(form.name, form.email, form.password);
       navigate('/', { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

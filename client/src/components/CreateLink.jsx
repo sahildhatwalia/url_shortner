@@ -1,23 +1,21 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { copyText } from '../utils.js';
+import useAsyncAction from '../hooks/useAsyncAction.js';
+import useCopyFeedback from '../hooks/useCopyFeedback.js';
 
 export default function CreateLink({ onCreated }) {
   const [url, setUrl] = useState('');
   const [alias, setAlias] = useState('');
   const [title, setTitle] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, run } = useAsyncAction();
   const [created, setCreated] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyCreatedLink } = useCopyFeedback(1500);
 
   async function submit(e) {
     e.preventDefault();
-    setError('');
     setCreated(null);
-    setBusy(true);
-    try {
+    await run(async () => {
       const link = await api.post('/links', {
         url,
         alias: alias || undefined,
@@ -30,18 +28,7 @@ export default function CreateLink({ onCreated }) {
       setTitle('');
       setExpiresAt('');
       onCreated?.();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function copy() {
-    if (await copyText(created.shortUrl)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }
+    });
   }
 
   const host = (import.meta.env.VITE_SHORT_HOST || 'localhost:5000') + '/';
@@ -90,7 +77,7 @@ export default function CreateLink({ onCreated }) {
         <div className="success" role="status">
           <span>Link created</span>
           <a className="mono" href={created.shortUrl} target="_blank" rel="noreferrer">{created.shortUrl.replace(/^https?:\/\//, '')}</a>
-          <button type="button" className="btn btn-sm" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+          <button type="button" className="btn btn-sm" onClick={() => copyCreatedLink(created.shortUrl)}>{copied ? 'Copied' : 'Copy'}</button>
         </div>
       )}
     </form>
