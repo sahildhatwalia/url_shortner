@@ -36,6 +36,7 @@ export function AuthPage({ mode }) {
       </section>
 
       <form className="auth-card" onSubmit={submit}>
+        <span className="auth-kicker">{isLogin ? 'Welcome back' : 'Get started'}</span>
         <h2>{isLogin ? 'Sign in' : 'Create your account'}</h2>
         {error && <div className="alert" role="alert">{error}</div>}
         {!isLogin && (
