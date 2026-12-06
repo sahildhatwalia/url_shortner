@@ -3,6 +3,7 @@ const { getRedis } = require('../config/redis');
 // Fixed-window rate limiter. Uses Redis INCR/EXPIRE (shared across server instances)
 // and falls back to an in-memory map when Redis is unavailable.
 const store = new Map();
+const MAX_MEMORY_KEYS = 10000;
 
 setInterval(() => {
   const now = Date.now();
@@ -13,6 +14,9 @@ function memHit(key, windowSec) {
   const now = Date.now();
   let e = store.get(key);
   if (!e || e.reset <= now) {
+    if (!e && store.size >= MAX_MEMORY_KEYS) {
+      store.delete(store.keys().next().value);
+    }
     e = { count: 0, reset: now + windowSec * 1000 };
     store.set(key, e);
   }

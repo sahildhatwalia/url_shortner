@@ -77,9 +77,10 @@ Sign in with the seeded account `demo@linkly.dev` / `demo1234`, or register a ne
 | `PORT` | API port (default 5000) |
 | `MONGO_URI` | MongoDB connection string |
 | `REDIS_URL` | Redis URL; empty disables Redis |
-| `JWT_SECRET` | Secret for signing tokens (required in production) |
+| `JWT_SECRET` | Secret for signing tokens (required in production; at least 32 bytes) |
 | `BASE_URL` | Public URL of the API; short links are built from it |
 | `CLIENT_URL` | Frontend origin, used for CORS |
+| `TRUST_PROXY_HOPS` | Trusted reverse-proxy hops for client IP detection (default `0`; configure to match your deployment) |
 
 ## Environment variables (client)
 

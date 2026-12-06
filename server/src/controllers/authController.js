@@ -2,7 +2,11 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { HttpError, asyncHandler } = require('../utils/http');
 
-const sign = (user) => jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const sign = (user) => jwt.sign(
+  { id: user._id },
+  process.env.JWT_SECRET,
+  { algorithm: 'HS256', expiresIn: '7d' }
+);
 const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email });
 
 exports.register = asyncHandler(async (req, res) => {

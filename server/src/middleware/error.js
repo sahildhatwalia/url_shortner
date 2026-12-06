@@ -1,5 +1,5 @@
 exports.notFound = (req, res) => {
-  res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({ message: 'Route not found' });
 };
 
 // eslint-disable-next-line no-unused-vars
