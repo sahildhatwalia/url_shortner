@@ -36,7 +36,16 @@ if (!Number.isInteger(proxyHops) || proxyHops < 0) {
 const app = express();
 app.set('trust proxy', proxyHops);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', exposedHeaders: ['X-RateLimit-Remaining', 'Retry-After'] }));
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  exposedHeaders: [
+    'X-Cache',
+    'X-RateLimit-Limit',
+    'X-RateLimit-Remaining',
+    'X-RateLimit-Reset',
+    'Retry-After',
+  ],
+}));
 app.use(express.json({ limit: '10kb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 

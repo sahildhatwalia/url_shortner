@@ -47,16 +47,26 @@ async function buildAnalytics(linkMatch, days) {
       },
     },
   ]);
+  const result = res || {
+    total: [],
+    unique: [],
+    byDay: [],
+    devices: [],
+    browsers: [],
+    os: [],
+    countries: [],
+    referrers: [],
+  };
   return {
     days,
-    total: res.total[0]?.n || 0,
-    unique: res.unique[0]?.n || 0,
-    byDay: fillDays(res.byDay, days),
-    devices: toList(res.devices),
-    browsers: toList(res.browsers),
-    os: toList(res.os),
-    countries: toList(res.countries),
-    referrers: toList(res.referrers),
+    total: result.total[0]?.n || 0,
+    unique: result.unique[0]?.n || 0,
+    byDay: fillDays(result.byDay, days),
+    devices: toList(result.devices),
+    browsers: toList(result.browsers),
+    os: toList(result.os),
+    countries: toList(result.countries),
+    referrers: toList(result.referrers),
   };
 }
 

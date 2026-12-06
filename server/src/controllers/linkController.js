@@ -46,6 +46,9 @@ async function findOwned(req) {
 
 exports.create = asyncHandler(async (req, res) => {
   const { url, alias, title, expiresAt } = req.body || {};
+  if (title !== undefined && typeof title !== 'string') {
+    throw new HttpError(400, 'Title must be a string');
+  }
   const originalUrl = parseDestination(url);
   const expiry = parseExpiry(expiresAt);
 
@@ -114,8 +117,14 @@ exports.update = asyncHandler(async (req, res) => {
   const link = await findOwned(req);
   const { url, title, isActive, expiresAt } = req.body || {};
   if (url !== undefined) link.originalUrl = parseDestination(url);
-  if (title !== undefined) link.title = title;
-  if (typeof isActive === 'boolean') link.isActive = isActive;
+  if (title !== undefined) {
+    if (typeof title !== 'string') throw new HttpError(400, 'Title must be a string');
+    link.title = title;
+  }
+  if (isActive !== undefined) {
+    if (typeof isActive !== 'boolean') throw new HttpError(400, 'isActive must be a boolean');
+    link.isActive = isActive;
+  }
   const expiry = parseExpiry(expiresAt);
   if (expiry !== undefined) link.expiresAt = expiry;
   await link.save();
