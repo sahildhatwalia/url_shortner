@@ -5,10 +5,12 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 
 const connectDB = require('./config/db');
+const assertNoPlaintextLinkUrls = connectDB.assertNoPlaintextLinkUrls;
 const { initRedis, getRedis } = require('./config/redis');
 const { rateLimit } = require('./middleware/rateLimit');
 const { notFound, errorHandler } = require('./middleware/error');
 const { redirect } = require('./controllers/redirectController');
+const cache = require('./utils/cache');
 
 if (!process.env.JWT_SECRET) {
   if (process.env.NODE_ENV === 'production') {
@@ -66,7 +68,9 @@ const PORT = process.env.PORT || 5000;
 (async () => {
   try {
     await connectDB();
+    await assertNoPlaintextLinkUrls();
     await initRedis();
+    await cache.clearLegacyLinkEntries();
     app.listen(PORT, () => console.log(`Linkly API listening on http://localhost:${PORT}`));
   } catch (err) {
     console.error('Failed to start server:', err.message);

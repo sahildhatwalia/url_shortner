@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const User = require('./models/User');
 const Link = require('./models/Link');
 const Click = require('./models/Click');
+const { encryptUrl } = require('./utils/encryption');
 
 const pick = (weighted) => {
   const total = weighted.reduce((s, [, w]) => s + w, 0);
@@ -47,7 +48,7 @@ const links = [
       user: user._id,
       code: def.code,
       title: def.title,
-      originalUrl: def.url,
+      originalUrlEncrypted: encryptUrl(def.url),
       expiresAt: def.expiresAt || null,
       isActive: def.isActive !== false,
     });

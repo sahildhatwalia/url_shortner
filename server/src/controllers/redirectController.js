@@ -5,6 +5,7 @@ const Click = require('../models/Click');
 const cache = require('../utils/cache');
 const { CODE_RE } = require('../utils/code');
 const { asyncHandler } = require('../utils/http');
+const { encryptUrl, decryptUrl } = require('../utils/encryption');
 
 let geoip = null;
 try {
@@ -81,11 +82,11 @@ exports.redirect = asyncHandler(async (req, res) => {
 
   // 2. miss: read from MongoDB and populate the cache
   if (!entry) {
-    const link = await Link.findOne({ code }).select('originalUrl expiresAt isActive');
+    const link = await Link.findOne({ code }).select('+originalUrlEncrypted expiresAt isActive');
     if (!link) return page(res, 404, 'Link not found', 'This short link does not exist.');
     entry = {
       id: link._id.toString(),
-      url: link.originalUrl,
+      urlCiphertext: link.originalUrlEncrypted,
       exp: link.expiresAt ? link.expiresAt.getTime() : null,
       active: link.isActive,
     };
@@ -97,7 +98,7 @@ exports.redirect = asyncHandler(async (req, res) => {
   if (entry.exp && entry.exp <= Date.now()) return page(res, 410, 'Link expired', 'This short link has expired.');
 
   res.set({ 'X-Cache': hit ? 'HIT' : 'MISS', 'Cache-Control': 'private, no-store' });
-  res.redirect(302, entry.url);
+  res.redirect(302, decryptUrl(entry.urlCiphertext));
 
   trackClick(req, entry.id).catch((e) => console.error('click tracking failed:', e.message));
 });

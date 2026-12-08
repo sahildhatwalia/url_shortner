@@ -2,9 +2,9 @@ const mongoose = require('mongoose');
 
 const linkSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     code: { type: String, required: true, unique: true }, // the short code / custom alias
-    originalUrl: { type: String, required: true },
+    originalUrlEncrypted: { type: String, required: true, select: false },
     title: { type: String, trim: true, maxlength: 80, default: '' },
     expiresAt: { type: Date, default: null },
     isActive: { type: Boolean, default: true },
@@ -15,5 +15,6 @@ const linkSchema = new mongoose.Schema(
 );
 
 linkSchema.index({ user: 1, createdAt: -1 });
+linkSchema.index({ user: 1, clicks: -1, createdAt: -1 });
 
 module.exports = mongoose.model('Link', linkSchema);

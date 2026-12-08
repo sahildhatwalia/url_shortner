@@ -6,8 +6,10 @@ const cache = require('../utils/cache');
 const { buildAnalytics } = require('./analytics');
 const { HttpError, asyncHandler } = require('../utils/http');
 const { generateCode, validateAlias, parseDestination } = require('../utils/code');
+const { encryptUrl, decryptUrl } = require('../utils/encryption');
 
 const baseUrl = () => (process.env.BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const LINK_RESPONSE_FIELDS = 'code title clicks isActive expiresAt lastClickedAt createdAt +originalUrlEncrypted';
 
 function serialize(link) {
   const l = link.toObject ? link.toObject() : link;
@@ -16,7 +18,7 @@ function serialize(link) {
     id: l._id,
     code: l.code,
     shortUrl: `${baseUrl()}/${l.code}`,
-    originalUrl: l.originalUrl,
+    originalUrl: decryptUrl(l.originalUrlEncrypted),
     title: l.title || '',
     clicks: l.clicks,
     isActive: l.isActive,
@@ -39,7 +41,7 @@ function parseExpiry(value) {
 async function findOwned(req) {
   const { id } = req.params;
   if (!mongoose.isValidObjectId(id)) throw new HttpError(404, 'Link not found');
-  const link = await Link.findOne({ _id: id, user: req.user._id });
+  const link = await Link.findOne({ _id: id, user: req.user._id }).select('+originalUrlEncrypted');
   if (!link) throw new HttpError(404, 'Link not found');
   return link;
 }
@@ -65,7 +67,7 @@ exports.create = asyncHandler(async (req, res) => {
       link = await Link.create({
         user: req.user._id,
         code: candidate,
-        originalUrl,
+        originalUrlEncrypted: encryptUrl(originalUrl),
         title: title || '',
         expiresAt: expiry || null,
       });
@@ -83,10 +85,7 @@ exports.list = asyncHandler(async (req, res) => {
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
   const filter = { user: req.user._id };
   const q = String(req.query.q || '').trim();
-  if (q) {
-    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ code: rx }, { originalUrl: rx }, { title: rx }];
-  }
+  const rx = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
   const status = String(req.query.status || 'all');
   if (status === 'active') {
     filter.isActive = true;
@@ -101,11 +100,28 @@ exports.list = asyncHandler(async (req, res) => {
   const sort = String(req.query.sort || 'recent');
   const sortBy = sort === 'clicks' ? { clicks: -1, createdAt: -1 } :
     sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
-
-  const [links, total] = await Promise.all([
-    Link.find(filter).sort(sortBy).skip((page - 1) * limit).limit(limit),
-    Link.countDocuments(filter),
-  ]);
+  let links;
+  let total;
+  if (q) {
+    const allLinks = await Link.find(filter).select(LINK_RESPONSE_FIELDS).lean();
+    const matching = allLinks.filter((link) =>
+      rx.test(link.code) ||
+      rx.test(link.title || '') ||
+      rx.test(decryptUrl(link.originalUrlEncrypted))
+    );
+    matching.sort((a, b) => {
+      if (sort === 'clicks') return (b.clicks || 0) - (a.clicks || 0) || b.createdAt - a.createdAt;
+      return sort === 'oldest' ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
+    });
+    total = matching.length;
+    links = matching.slice((page - 1) * limit, page * limit);
+  } else {
+    [links, total] = await Promise.all([
+      Link.find(filter).select(LINK_RESPONSE_FIELDS).sort(sortBy)
+        .skip((page - 1) * limit).limit(limit).lean(),
+      Link.countDocuments(filter),
+    ]);
+  }
   res.json({ links: links.map(serialize), total, page, pages: Math.max(1, Math.ceil(total / limit)) });
 });
 
@@ -116,7 +132,7 @@ exports.get = asyncHandler(async (req, res) => {
 exports.update = asyncHandler(async (req, res) => {
   const link = await findOwned(req);
   const { url, title, isActive, expiresAt } = req.body || {};
-  if (url !== undefined) link.originalUrl = parseDestination(url);
+  if (url !== undefined) link.originalUrlEncrypted = encryptUrl(parseDestination(url));
   if (title !== undefined) {
     if (typeof title !== 'string') throw new HttpError(400, 'Title must be a string');
     link.title = title;
@@ -179,7 +195,7 @@ exports.overview = asyncHandler(async (req, res) => {
         },
       },
     ]),
-    Link.find({ user: req.user._id }).sort({ clicks: -1 }).limit(5),
+    Link.find({ user: req.user._id }).select(LINK_RESPONSE_FIELDS).sort({ clicks: -1 }).limit(5),
   ]);
   const t = totals[0] || { links: 0, clicks: 0, active: 0 };
   res.json({

@@ -13,6 +13,7 @@ A full-stack MERN app for creating short links and seeing who clicks them. Built
 - **Rate limiting** (Redis `INCR`/`EXPIRE`, fixed window) on API, auth, link creation and redirects, with `X-RateLimit-*` and `Retry-After` headers
 - **Graceful degradation**: if Redis is missing or goes down, cache and limiter fall back to in-memory
 - JWT auth (bcrypt), Helmet, CORS, input validation, centralized error handling
+- Destination URLs are encrypted with AES-256-GCM in MongoDB and the redirect cache
 
 ## Architecture highlights
 
@@ -48,6 +49,17 @@ On macOS/Linux, use `cp server/.env.example server/.env` and
 `cp client/.env.example client/.env` instead. Set a unique `JWT_SECRET` in
 `server/.env` before deploying; for example, generate one with
 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+Set a separate base64-encoded `LINK_ENCRYPTION_KEY` before starting the server:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+For existing databases, stop all API instances, back up MongoDB, and run `npm run encrypt-links`
+from `server` before restarting. The API refuses to start while plaintext destination
+URLs remain. Keep the encryption key in your deployment secret store and back it up:
+losing it makes stored destinations unreadable. Link-list URL-text search remains
+available but decrypts a user's matching links in the application before paging.
 
 **1. Server**
 
@@ -78,6 +90,7 @@ Sign in with the seeded account `demo@linkly.dev` / `demo1234`, or register a ne
 | `MONGO_URI` | MongoDB connection string |
 | `REDIS_URL` | Redis URL; empty disables Redis |
 | `JWT_SECRET` | Secret for signing tokens (required in production; at least 32 bytes) |
+| `LINK_ENCRYPTION_KEY` | Base64-encoded 32-byte key for AES-256-GCM destination URL encryption (required) |
 | `BASE_URL` | Public URL of the API; short links are built from it |
 | `CLIENT_URL` | Frontend origin, used for CORS |
 | `TRUST_PROXY_HOPS` | Trusted reverse-proxy hops for client IP detection (default `0`; configure to match your deployment) |
