@@ -7,12 +7,15 @@ import { ClicksChart } from '../components/Charts.jsx';
 import useCopyFeedback from '../hooks/useCopyFeedback.js';
 import { fmtDate, fmtNumber, stripProtocol, timeAgo } from '../utils.js';
 
-function Stat({ label, value, note }) {
+function Stat({ label, value, note, icon }) {
   return (
     <div className="stat">
-      <div className="stat-value">{value}</div>
-      <div className="stat-label">{label}</div>
-      {note && <div className="stat-note">{note}</div>}
+      <div className="stat-icon" aria-hidden="true">{icon}</div>
+      <div>
+        <div className="stat-value">{value}</div>
+        <div className="stat-label">{label}</div>
+        {note && <div className="stat-note">{note}</div>}
+      </div>
     </div>
   );
 }
@@ -89,14 +92,40 @@ export default function Dashboard() {
 
       {error && <div className="alert" role="alert">{error}</div>}
 
-      <section className="panel">
+      <section className="panel dashboard-summary">
         <div className="stats">
-          <Stat label="Links" value={fmtNumber(overview?.totals.links)} note={`${fmtNumber(overview?.totals.activeLinks)} active`} />
-          <Stat label="Clicks, last 30 days" value={fmtNumber(a?.total)} />
-          <Stat label="Unique visitors, last 30 days" value={fmtNumber(a?.unique)} />
-          <Stat label="Clicks, all time" value={fmtNumber(overview?.totals.allTimeClicks)} />
+          <Stat
+            label="Total links"
+            value={fmtNumber(overview?.totals.links)}
+            note={`${fmtNumber(overview?.totals.activeLinks)} active`}
+            icon={<svg viewBox="0 0 24 24"><path d="M10.6 13.4a2 2 0 0 0 2.8 0l3.2-3.2a4 4 0 0 0-5.7-5.7l-1.5 1.5M13.4 10.6a2 2 0 0 0-2.8 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.5-1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
+          />
+          <Stat
+            label="Clicks in 30 days"
+            value={fmtNumber(a?.total)}
+            icon={<svg viewBox="0 0 24 24"><path d="M4 18V9m5 9V5m5 13v-6m5 6V3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>}
+          />
+          <Stat
+            label="Unique visitors"
+            value={fmtNumber(a?.unique)}
+            icon={<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
+          />
+          <Stat
+            label="All-time clicks"
+            value={fmtNumber(overview?.totals.allTimeClicks)}
+            icon={<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+          />
         </div>
-        <ClicksChart data={a?.byDay || []} />
+        <div className="chart-section">
+          <div className="chart-head">
+            <div>
+              <span className="chart-label">Activity</span>
+              <h2>Clicks over time</h2>
+            </div>
+            <span className="chart-total">{fmtNumber(a?.total)} clicks</span>
+          </div>
+          <ClicksChart data={a?.byDay || []} />
+        </div>
       </section>
 
       <section className="panel">
