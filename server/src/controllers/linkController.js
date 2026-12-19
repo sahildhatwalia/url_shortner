@@ -9,7 +9,41 @@ const { generateCode, validateAlias, parseDestination } = require('../utils/code
 const { encryptUrl, decryptUrl } = require('../utils/encryption');
 
 const baseUrl = () => (process.env.BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
-const LINK_RESPONSE_FIELDS = 'code title clicks isActive expiresAt lastClickedAt createdAt +originalUrlEncrypted';
+const LINK_RESPONSE_FIELDS = 'code title utm clicks isActive expiresAt lastClickedAt createdAt +originalUrlEncrypted';
+const UTM_KEYS = ['source', 'medium', 'campaign', 'term', 'content'];
+
+function normalizeUtm(value) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, 'UTM parameters must be an object');
+  }
+  const utm = {};
+  for (const key of UTM_KEYS) {
+    const raw = value[key];
+    if (raw !== undefined && typeof raw !== 'string') {
+      throw new HttpError(400, `utm_${key} must be a string`);
+    }
+    const clean = (raw || '').trim();
+    if (clean.length > 200) throw new HttpError(400, `utm_${key} must be 200 characters or fewer`);
+    utm[key] = clean;
+  }
+  return utm;
+}
+
+function stripUtm(rawUrl) {
+  const url = new URL(rawUrl);
+  for (const key of UTM_KEYS) url.searchParams.delete(`utm_${key}`);
+  return url.toString();
+}
+
+function applyUtm(rawUrl, utm) {
+  const url = new URL(rawUrl);
+  for (const key of UTM_KEYS) url.searchParams.delete(`utm_${key}`);
+  for (const key of UTM_KEYS) {
+    if (utm[key]) url.searchParams.set(`utm_${key}`, utm[key]);
+  }
+  return url.toString();
+}
 
 function serialize(link) {
   const l = link.toObject ? link.toObject() : link;
@@ -20,6 +54,7 @@ function serialize(link) {
     shortUrl: `${baseUrl()}/${l.code}`,
     originalUrl: decryptUrl(l.originalUrlEncrypted),
     title: l.title || '',
+    utm: UTM_KEYS.reduce((out, key) => ({ ...out, [key]: l.utm?.[key] || '' }), {}),
     clicks: l.clicks,
     isActive: l.isActive,
     expiresAt: l.expiresAt,
@@ -47,11 +82,13 @@ async function findOwned(req) {
 }
 
 exports.create = asyncHandler(async (req, res) => {
-  const { url, alias, title, expiresAt } = req.body || {};
+  const { url, alias, title, expiresAt, utm: utmInput } = req.body || {};
   if (title !== undefined && typeof title !== 'string') {
     throw new HttpError(400, 'Title must be a string');
   }
   const originalUrl = parseDestination(url);
+  const utm = normalizeUtm(utmInput) || UTM_KEYS.reduce((out, key) => ({ ...out, [key]: '' }), {});
+  const destinationUrl = applyUtm(originalUrl, utm);
   const expiry = parseExpiry(expiresAt);
 
   let code = typeof alias === 'string' ? alias.trim() : '';
@@ -67,8 +104,9 @@ exports.create = asyncHandler(async (req, res) => {
       link = await Link.create({
         user: req.user._id,
         code: candidate,
-        originalUrlEncrypted: encryptUrl(originalUrl),
+        originalUrlEncrypted: encryptUrl(destinationUrl),
         title: title || '',
+        utm,
         expiresAt: expiry || null,
       });
     } catch (e) {
@@ -131,8 +169,13 @@ exports.get = asyncHandler(async (req, res) => {
 
 exports.update = asyncHandler(async (req, res) => {
   const link = await findOwned(req);
-  const { url, title, isActive, expiresAt } = req.body || {};
-  if (url !== undefined) link.originalUrlEncrypted = encryptUrl(parseDestination(url));
+  const { url, title, isActive, expiresAt, utm: utmInput } = req.body || {};
+  if (url !== undefined || utmInput !== undefined) {
+    const baseUrl = url !== undefined ? parseDestination(url) : stripUtm(decryptUrl(link.originalUrlEncrypted));
+    const utm = normalizeUtm(utmInput) || UTM_KEYS.reduce((out, key) => ({ ...out, [key]: link.utm?.[key] || '' }), {});
+    link.originalUrlEncrypted = encryptUrl(applyUtm(baseUrl, utm));
+    link.utm = utm;
+  }
   if (title !== undefined) {
     if (typeof title !== 'string') throw new HttpError(400, 'Title must be a string');
     link.title = title;

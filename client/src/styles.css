@@ -109,6 +109,11 @@ small { color: var(--muted); font-size: 12px; font-weight: 400; }
 .prefixed { display: flex; }
 .prefix { height: 38px; display: flex; align-items: center; padding: 0 9px; border: 1px solid #34445F; border-right: 0; border-radius: 9px 0 0 9px; background: #101A2C; color: #8997AD; font-size: 11px; white-space: nowrap; }
 .prefixed input { border-radius: 0 9px 9px 0; }
+.utm-toggle { width: fit-content; border: 0; background: transparent; color: #AFC0FF; padding: 2px 0; font-size: 12px; font-weight: 700; cursor: pointer; }
+.utm-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+.utm-settings { border: 0; margin: 0; padding: 0; }
+.utm-settings legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.utm-settings .utm-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 
 /* Panels and stats */
 .panel { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 3px 14px rgba(17,24,39,.025); }
@@ -249,6 +254,7 @@ th.num { font-weight: 700; }
   .composer-main { grid-template-columns: 1fr; }
   .composer-url { width: 100%; }
   .composer-opts { grid-template-columns: 1fr; }
+  .utm-grid, .utm-settings .utm-grid { grid-template-columns: 1fr; }
   .composer .btn-lg { width: 100%; }
   .stats { grid-template-columns: 1fr 1fr; }
   .stat { min-height: 82px; padding: 12px; }

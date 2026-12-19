@@ -15,7 +15,7 @@ export default function LinkDetail() {
   const [error, setError] = useState('');
   const { copied, copy } = useCopyFeedback();
   const [showQr, setShowQr] = useState(false);
-  const [edit, setEdit] = useState({ url: '', expiresAt: '' });
+  const [edit, setEdit] = useState({ url: '', expiresAt: '', utm: { source: '', medium: '', campaign: '', term: '', content: '' } });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -23,7 +23,7 @@ export default function LinkDetail() {
     try {
       const l = await api.get(`/links/${id}`);
       setLink(l);
-      setEdit({ url: l.originalUrl, expiresAt: toLocalInput(l.expiresAt) });
+      setEdit({ url: l.originalUrl, expiresAt: toLocalInput(l.expiresAt), utm: l.utm || { source: '', medium: '', campaign: '', term: '', content: '' } });
     } catch (e) {
       setError(e.message);
     }
@@ -40,10 +40,10 @@ export default function LinkDetail() {
     setSaving(true);
     setError('');
     try {
-      const body = { url: edit.url, expiresAt: edit.expiresAt ? new Date(edit.expiresAt).toISOString() : null };
+      const body = { url: edit.url, expiresAt: edit.expiresAt ? new Date(edit.expiresAt).toISOString() : null, utm: edit.utm };
       const l = await api.patch(`/links/${id}`, body);
       setLink(l);
-      setEdit({ url: l.originalUrl, expiresAt: toLocalInput(l.expiresAt) });
+      setEdit({ url: l.originalUrl, expiresAt: toLocalInput(l.expiresAt), utm: l.utm || { source: '', medium: '', campaign: '', term: '', content: '' } });
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch (err) {
@@ -140,6 +140,27 @@ export default function LinkDetail() {
               <input type="datetime-local" value={edit.expiresAt} onChange={(e) => setEdit({ ...edit, expiresAt: e.target.value })} />
               <small>{link.expiresAt ? `Currently set to ${fmtDate(link.expiresAt)}. Clear the field to remove it.` : 'Never expires'}</small>
             </label>
+            <fieldset className="utm-settings">
+              <legend>UTM parameters</legend>
+              <div className="utm-grid">
+                {[
+                  ['source', 'Campaign source'],
+                  ['medium', 'Campaign medium'],
+                  ['campaign', 'Campaign name'],
+                  ['term', 'Campaign term'],
+                  ['content', 'Campaign content'],
+                ].map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      value={edit.utm[key] || ''}
+                      onChange={(e) => setEdit({ ...edit, utm: { ...edit.utm, [key]: e.target.value } })}
+                      maxLength={200}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div className="row">
               <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : saved ? 'Saved' : 'Save changes'}</button>
               <button type="button" className="btn" onClick={toggle}>{link.isActive ? 'Disable link' : 'Enable link'}</button>

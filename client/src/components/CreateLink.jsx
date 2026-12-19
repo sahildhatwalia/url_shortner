@@ -8,6 +8,8 @@ export default function CreateLink({ onCreated }) {
   const [alias, setAlias] = useState('');
   const [title, setTitle] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
+  const [showUtm, setShowUtm] = useState(false);
+  const [utm, setUtm] = useState({ source: '', medium: '', campaign: '', term: '', content: '' });
   const { busy, error, run } = useAsyncAction();
   const [created, setCreated] = useState(null);
   const { copied, copy: copyCreatedLink } = useCopyFeedback(1500);
@@ -21,12 +23,15 @@ export default function CreateLink({ onCreated }) {
         alias: alias || undefined,
         title: title || undefined,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
+        utm: Object.values(utm).some(Boolean) ? utm : undefined,
       });
       setCreated(link);
       setUrl('');
       setAlias('');
       setTitle('');
       setExpiresAt('');
+      setUtm({ source: '', medium: '', campaign: '', term: '', content: '' });
+      setShowUtm(false);
       onCreated?.();
     });
   }
@@ -72,6 +77,30 @@ export default function CreateLink({ onCreated }) {
           <input type="datetime-local" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </label>
       </div>
+      <button type="button" className="utm-toggle" onClick={() => setShowUtm((value) => !value)}>
+        {showUtm ? 'Hide UTM parameters' : 'Add UTM parameters'}
+      </button>
+      {showUtm && (
+        <div className="utm-grid">
+          {[
+            ['source', 'Campaign source', 'google'],
+            ['medium', 'Campaign medium', 'cpc'],
+            ['campaign', 'Campaign name', 'summer_sale'],
+            ['term', 'Campaign term', 'running shoes'],
+            ['content', 'Campaign content', 'banner_a'],
+          ].map(([key, label, placeholder]) => (
+            <label className="opt" key={key}>
+              <span>{label}</span>
+              <input
+                value={utm[key]}
+                onChange={(e) => setUtm({ ...utm, [key]: e.target.value })}
+                placeholder={placeholder}
+                maxLength={200}
+              />
+            </label>
+          ))}
+        </div>
+      )}
       {error && <div className="alert" role="alert">{error}</div>}
       {created && (
         <div className="success" role="status">
